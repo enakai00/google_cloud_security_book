@@ -17,4 +17,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install checkov==3.4.14
-      - run: checkov --config-file checkov.yaml
+      - run: checkov --config-file ca-desk-infra/checkov.yaml
