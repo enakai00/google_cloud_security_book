@@ -1,0 +1,10 @@
+metadata:
+  id: "CKV2_CADESK_1"
+  name: "サービスアカウントキー（鍵ファイル）を発行しない"
+  category: "IAM"
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "google_service_account_key"
+  attribute: "service_account_id"
+  operator: "not_exists"

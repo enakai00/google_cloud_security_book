@@ -1,0 +1,20 @@
+framework:
+  - terraform
+directory:
+  - terraform
+external-checks-dir:
+  - policies
+check:
+  - CKV_GCP_117   # プロジェクトで基本ロールを使わない
+  - CKV_GCP_28    # バケットを公開しない
+  - CKV_GCP_114   # バケットの公開防止を強制する
+  - CKV_GCP_29    # バケットレベルのアクセス制御を使う
+  - CKV_GCP_60    # Cloud SQL に公開 IP を付けない
+  - CKV_GCP_11    # Cloud SQL を全世界に開放しない
+  - CKV2_CADESK_1
+  - CKV2_CADESK_2
+  - CKV2_CADESK_3
+  - CKV2_CADESK_4
+compact: true
+quiet: true
+skip-download: true

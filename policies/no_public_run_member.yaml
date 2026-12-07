@@ -1,0 +1,12 @@
+metadata:
+  id: "CKV2_CADESK_2"
+  name: "Cloud Run を allUsers に開放しない（member）"
+  category: "IAM"
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "google_cloud_run_v2_service_iam_member"
+    - "google_cloud_run_service_iam_member"
+  attribute: "member"
+  operator: "not_equals"
+  value: "allUsers"

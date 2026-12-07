@@ -1,0 +1,13 @@
+metadata:
+  id: "CKV2_CADESK_4"
+  name: "Cloud SQL は暗号化接続を必須にする（ssl_mode）"
+  category: "NETWORKING"
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "google_sql_database_instance"
+  attribute: "settings.ip_configuration.ssl_mode"
+  operator: "within"
+  value:
+    - "ENCRYPTED_ONLY"
+    - "TRUSTED_CLIENT_CERTIFICATE_REQUIRED"
