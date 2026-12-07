@@ -11,6 +11,11 @@ variable "project_id" {
   type = string
 }
 
+variable "network_id" {
+  type        = string
+  description = "Cloud SQL を接続する VPC ネットワークの ID"
+}
+
 variable "region" {
   type    = string
   default = "asia-northeast1"
@@ -23,32 +28,26 @@ resource "google_service_account" "app" {
   display_name = "CA Desk application"
 }
 
-# NG例1: 基本ロール（Editor）を付与している
-resource "google_project_iam_member" "app_editor" {
+# 修正1: 基本ロールではなく、必要な権限だけを持つ事前定義ロールを付与する
+resource "google_project_iam_member" "app_cloudsql_client" {
   project = var.project_id
-  role    = "roles/editor"
+  role    = "roles/cloudsql.client"
   member  = "serviceAccount:${google_service_account.app.email}"
 }
 
-# NG例2: サービスアカウントキー（鍵ファイル）を発行している
-resource "google_service_account_key" "app" {
-  service_account_id = google_service_account.app.name
-}
+# 修正2: サービスアカウントキーは発行しない（認証の方法は第3回で扱います）
 
-# NG例3: 添付ファイル用バケットを全世界に公開している
+# 修正3: バケットを公開せず、公開防止とバケットレベルアクセスを有効にする
 resource "google_storage_bucket" "attachments" {
   project  = var.project_id
   name     = "${var.project_id}-attachments"
   location = var.region
+
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
 }
 
-resource "google_storage_bucket_iam_member" "attachments_public" {
-  bucket = google_storage_bucket.attachments.name
-  role   = "roles/storage.objectViewer"
-  member = "allUsers"
-}
-
-# NG例4: Cloud SQL に公開 IP を付けている
+# 修正4: Cloud SQL は公開 IP を持たず、VPC 内からの暗号化接続だけを許可する
 resource "google_sql_database_instance" "main" {
   project          = var.project_id
   name             = "ca-desk-db"
@@ -59,20 +58,19 @@ resource "google_sql_database_instance" "main" {
     tier = "db-custom-1-3840"
 
     ip_configuration {
-      ipv4_enabled = true
-      authorized_networks {
-        name  = "everywhere"
-        value = "0.0.0.0/0"
-      }
+      ipv4_enabled    = false
+      private_network = var.network_id
+      ssl_mode        = "ENCRYPTED_ONLY"
     }
   }
 }
 
-# NG例5: Cloud Run を誰でも呼び出せる状態にしている
+# 修正5: Cloud Run は allUsers に開放せず、入口をロードバランサー経由に絞る
 resource "google_cloud_run_v2_service" "app" {
   project  = var.project_id
   name     = "ca-desk"
   location = var.region
+  ingress  = "INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER"
 
   template {
     service_account = google_service_account.app.email
@@ -80,12 +78,4 @@ resource "google_cloud_run_v2_service" "app" {
       image = "${var.region}-docker.pkg.dev/${var.project_id}/ca-desk/app:latest"
     }
   }
-}
-
-resource "google_cloud_run_v2_service_iam_member" "public" {
-  project  = var.project_id
-  location = var.region
-  name     = google_cloud_run_v2_service.app.name
-  role     = "roles/run.invoker"
-  member   = "allUsers"
 }
